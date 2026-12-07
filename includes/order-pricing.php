@@ -1,4 +1,10 @@
 <?php
+const HOLIDAY_PRODUCTS = [
+    'cv-pdf' => 'CV PDF',
+    'cv-word' => 'CV Word + PDF',
+    'lettre' => 'Lettre de motivation',
+];
+
 // Authoritative XAF catalog. Browser amounts are used only to detect stale/tampered quotes.
 function order_quote(PDO $pdo, array $input): array
 {
@@ -28,6 +34,14 @@ function order_quote(PDO $pdo, array $input): array
         }
         $base = $rates[$id] * $qty;
         $name = $catalog[$id][0];
+    } elseif ($id === 'fin-annee') {
+        $choices = explode(',', $input['holiday_products'] ?? '');
+        if (count($choices) > 2 || count(array_unique($choices)) !== count($choices) || array_diff($choices, array_keys(HOLIDAY_PRODUCTS))) {
+            throw new InvalidArgumentException('Choisissez un ou deux documents différents.');
+        }
+        $base = filter_var($input['amount'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 10000000]]);
+        if ($base === false) throw new InvalidArgumentException('Saisissez votre prix en FCFA, en nombre entier positif.');
+        $name = 'Fin d’année — ' . implode(' + ', array_map(fn($choice) => HOLIDAY_PRODUCTS[$choice], $choices));
     } elseif ($id === 'travailleur') {
         $years = filter_var($input['experience_years'] ?? null, FILTER_VALIDATE_INT);
         if ($years === false || $years < 1 || $years > 30) {

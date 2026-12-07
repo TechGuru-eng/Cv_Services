@@ -18,6 +18,7 @@ require_once 'admin/config/db.php';
 require_once 'admin/includes/security_helper.php';
 require_once 'includes/upload_helper.php';
 require_once 'includes/order-pricing.php';
+require_once 'includes/saspay-payment.php';
 
 // Rate Limiting
 if (isset($_SESSION['last_order_attempt']) && (time() - $_SESSION['last_order_attempt'] < 10)) {
@@ -47,7 +48,13 @@ $whatsapp = htmlspecialchars($_POST['whatsapp'] ?? '');
 $country = htmlspecialchars($_POST['country'] ?? 'Non spécifié');
 $city = htmlspecialchars($_POST['city'] ?? 'Non spécifié');
 $paymentMethod = htmlspecialchars($_POST['paymentMethod'] ?? '');
-$transactionNumber = htmlspecialchars($_POST['transactionId'] ?? ''); // Maps to transactionId from frontend
+if (strtoupper(trim($paymentMethod)) !== 'SASPAY') {
+    http_response_code(422);
+    exit(json_encode(['success' => false, 'message' => 'SasPay est le seul mode de paiement disponible.']));
+}
+$isSasPay = true;
+$paymentMethod = 'SASPAY';
+$transactionNumber = 'SASPAY-PENDING-' . strtoupper(bin2hex(random_bytes(6)));
 $amount = 0;
 $originalAmount = 0;
 $discountAmount = 0;
@@ -80,20 +87,12 @@ $hasRecruiterList = 0;
 $promoCodeUsed = $_POST['promo_code'] ?? null;
 $affiliateCode = $_POST['affiliate_code'] ?? ($_SESSION['affiliate_code'] ?? null);
 
-// Handle File Upload (validated: real MIME type, size, random server-side name)
+$isHoliday = ($_POST['pack_id'] ?? '') === 'fin-annee';
 $proofPath = null;
-if (isset($_FILES['proofFile']) && $_FILES['proofFile']['error'] === UPLOAD_ERR_OK) {
-    $proofPath = secure_upload($_FILES['proofFile'], ['jpg', 'jpeg', 'png', 'gif', 'pdf'], 'uploads/proofs', 'PROOF-');
-    if ($proofPath === null) {
-        echo json_encode(['success' => false, 'message' => 'Fichier de preuve invalide (JPG, PNG ou PDF, 5 Mo max).']);
-        exit;
-    }
-}
 
 try {
-    if (in_array(strtoupper(trim($transactionNumber)), ['N/A', 'NA'], true)) {
-        if (!$proofPath) throw new InvalidArgumentException('Joignez une preuve de paiement ou un numéro de transaction valide.');
-        $transactionNumber = 'PROOF-' . strtoupper(bin2hex(random_bytes(8)));
+    if ($isHoliday && !preg_match('/^\+?[0-9][0-9 .()-]{7,22}$/D', trim($rawWhatsapp))) {
+        throw new InvalidArgumentException('Vérifiez votre numéro WhatsApp.');
     }
     $pdo->beginTransaction();
     $quote = order_quote($pdo, $_POST);
@@ -212,10 +211,28 @@ try {
     }
     // -------------------------
 
+    $saspayCheckout = null;
+    if ($isSasPay) {
+        $saspayCheckout = saspay_create_order_checkout($pdo, [
+            'id' => (int)$orderId,
+            'order_ref' => $orderRef,
+            'name' => html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'email' => $email,
+            'whatsapp' => $rawWhatsapp,
+            'package_name' => $packageName,
+            'amount' => $amount,
+        ]);
+    }
+
     $pdo->commit();
     $_SESSION['order_ref'] = $orderRef;
     $_SESSION['exit_wheel_order_placed'] = true;
-    echo json_encode(['success' => true, 'order_ref' => $orderRef]);
+    echo json_encode([
+        'success' => true,
+        'order_ref' => $orderRef,
+        'payment_provider' => $isSasPay ? 'SASPAY' : 'MANUAL',
+        'checkout_url' => $saspayCheckout['checkout_url'] ?? null,
+    ]);
 
 } catch (InvalidArgumentException $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();

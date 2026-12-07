@@ -15,7 +15,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Finaliser le Paiement – HireMe CV Services</title>
     <meta name="description"
-        content="Effectuez votre paiement sécurisé via MTN Mobile Money, Orange Money ou USDT pour valider votre commande de CV.">
+        content="Effectuez votre paiement sécurisé pour valider votre commande de CV.">
 
     <!-- Open Graph / Twitter -->
     <meta property="og:title" content="Paiement Sécurisé – HireMe CV Services" />
@@ -87,8 +87,7 @@
                 <h1 id="pageTitle" class="text-3xl sm:text-4xl font-extrabold text-neutral mb-4">Finaliser le Paiement
                 </h1>
                 <p id="pageDescription" class="text-lg text-gray-600 max-w-2xl mx-auto">
-                    Merci pour votre commande ! Pour lancer la rédaction de votre CV, veuillez effectuer votre paiement
-                    puis fournir votre preuve de paiement ci-dessous.
+                    Merci pour votre commande ! Vérifiez vos coordonnées puis continuez vers le paiement sécurisé.
                 </p>
                 <div id="orderSummary"
                     class="hidden mt-4 bg-blue-50 text-blue-800 px-4 py-2 rounded-lg inline-block text-sm font-medium">
@@ -96,120 +95,11 @@
                 </div>
             </div>
 
-            <!-- SECTION 1 — METHODS OF PAYMENT -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-
-                <!-- MTN -->
-                <div
-                    class="bg-white p-8 rounded-[2rem] shadow-2xl shadow-yellow-500/5 border border-gray-50 border-t-8 border-t-yellow-400 hover:shadow-yellow-500/10 transition-all duration-300 transform hover:-translate-y-1">
-                    <div class="flex flex-col items-center text-center">
-                        <div
-                            class="mb-6">
-                            <img src="assets/img/mtn_momo_logo.png" alt="MTN" class="h-12 mx-auto object-contain">
-                        </div>
-                        <h3 class="text-xl font-black text-slate-800 mb-1">Paiement MTN MoMo</h3>
-                        <p class="text-[10px] font-bold text-yellow-600 uppercase tracking-widest mb-6">Instantané • 0
-                            Frais</p>
-
-                        <div class="bg-slate-50 border border-slate-100 p-4 rounded-2xl mb-6 w-full">
-                            <p class="text-xs text-slate-500 mb-3">Cliquez ci-dessous pour composer :</p>
-                            <a id="mtnLink" href="javascript:void(0)"
-                                class="group relative block w-full bg-white border-2 border-yellow-400 rounded-xl p-4 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all cursor-pointer overflow-hidden text-center">
-                                <div
-                                    class="absolute top-0 right-0 bg-yellow-400 text-yellow-900 text-[10px] font-black px-3 py-1 rounded-bl-lg animate-pulse tracking-tighter">
-                                    COMPOSER MAINTENANT
-                                </div>
-                                <p id="mtnCode"
-                                    class="font-mono font-black text-lg text-slate-800 break-all group-hover:text-yellow-700 transition-colors mt-2">
-                                    *126*14*654250688*MONTANT#
-                                </p>
-                            </a>
-                        </div>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Bénéficiaire : NJAI
-                            NDINTEK HANDSON</p>
-                    </div>
-                </div>
-
-                <!-- Orange -->
-                <div
-                    class="bg-white p-8 rounded-[2rem] shadow-2xl shadow-orange-500/5 border border-gray-50 border-t-8 border-t-orange-500 hover:shadow-orange-500/10 transition-all duration-300 transform hover:-translate-y-1">
-                    <div class="flex flex-col items-center text-center">
-                        <div
-                            class="mb-6">
-                            <img src="assets/img/orange_money_logo.png" alt="Orange" class="h-12 mx-auto object-contain">
-                        </div>
-                        <h3 class="text-xl font-black text-slate-800 mb-1">Paiement Orange Money</h3>
-                        <p class="text-[10px] font-bold text-orange-600 uppercase tracking-widest mb-6">Simple •
-                            Sécurisé</p>
-
-                        <div class="bg-slate-50 border border-slate-100 p-4 rounded-2xl mb-6 w-full">
-                            <p class="text-xs text-slate-500 mb-3">Cliquez ci-dessous pour composer :</p>
-                            <a id="omLink" href="javascript:void(0)"
-                                class="group relative block w-full bg-white border-2 border-orange-500 rounded-xl p-4 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all cursor-pointer overflow-hidden text-center">
-                                <div
-                                    class="absolute top-0 right-0 bg-orange-500 text-white text-[10px] font-black px-3 py-1 rounded-bl-lg animate-pulse tracking-tighter">
-                                    COMPOSER MAINTENANT
-                                </div>
-                                <p id="omCode"
-                                    class="font-mono font-black text-lg text-slate-800 break-all group-hover:text-orange-600 transition-colors mt-2">
-                                    #150*1*1*659197506*MONTANT#
-                                </p>
-                            </a>
-                        </div>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Bénéficiaire : NJAI
-                            NDINTEK HANDSON</p>
-                    </div>
-                </div>
-
-                <!-- Chariow (Int'l) -->
-                <!-- Chariow (Premium Int'l) -->
-                <div id="chariowMethod"
-                    class="bg-white p-8 rounded-[2rem] shadow-2xl shadow-blue-500/5 border border-gray-50 border-t-8 border-t-blue-600 hover:shadow-blue-500/10 transition-all duration-300 transform hover:-translate-y-1">
-                    <div class="flex flex-col items-center text-center">
-                        <div
-                            class="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-6 text-blue-600 shadow-inner">
-                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
-                                </path>
-                            </svg>
-                        </div>
-
-                        <h3 class="text-xl font-black text-slate-800 mb-1">Paiement International</h3>
-                        <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mb-6">Simple • Rapide •
-                            Sécurisé</p>
-
-                        <div
-                            class="bg-slate-50/50 border border-slate-100 p-5 rounded-2xl mb-6 w-full group cursor-default">
-                            <p class="text-sm text-slate-600 leading-relaxed mb-4">
-                                Payez en toute simplicité via <span class="font-bold text-slate-800">Mobile Money</span>
-                                (Gabon, Côte d'Ivoire, Sénégal...) ou <span class="font-bold text-slate-800">Carte
-                                    Bancaire</span>.
-                            </p>
-
-                            <button onclick="redirectToChariow()"
-                                class="w-full bg-gradient-to-r from-blue-600 to-indigo-700 text-white font-black py-4 rounded-xl hover:from-blue-700 hover:to-indigo-800 transition-all shadow-xl shadow-blue-200 flex items-center justify-center gap-3 group/btn relative overflow-hidden">
-                                <span class="relative z-10">FINALISER MON PAIEMENT</span>
-                                <svg class="w-5 h-5 group-hover/btn:translate-x-1.5 transition-transform relative z-10"
-                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                        d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
-                                </svg>
-                                <div
-                                    class="absolute inset-0 bg-white/10 opacity-0 group-hover/btn:opacity-100 transition-opacity">
-                                </div>
-                            </button>
-                        </div>
-
-                        <div class="flex items-center gap-2 opacity-60">
-                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Propulsé par
-                                Chariow</span>
-                            <div class="w-1 h-1 bg-slate-300 rounded-full"></div>
-                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Supporté dans
-                                15+ pays d'Afrique</span>
-                        </div>
-                    </div>
-                </div>
+            <!-- SASPAY IS THE ONLY PAYMENT PROVIDER -->
+            <div class="mb-12 bg-white p-8 rounded-[2rem] shadow-xl border border-sky-100 border-t-8 border-t-sky-600 text-center">
+                <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-sky-50 text-sky-700 grid place-items-center font-black text-xl">S</div>
+                <h3 class="text-2xl font-black text-slate-800 mb-2">Paiement sécurisé</h3>
+                <p class="text-slate-600 max-w-xl mx-auto">Mobile Money, carte et autres moyens disponibles seront proposés sur la page de paiement sécurisée. La confirmation est automatique.</p>
             </div>
 
             <!-- SECTION 2 — PAYMENT CONFIRMATION FORM -->
@@ -262,43 +152,9 @@
                             </div>
                         </div>
 
-                        <div>
-                            <span class="block text-sm font-medium text-gray-700 mb-2">Méthode de paiement
-                                utilisée</span>
-                            <div class="space-y-2">
-                                <label
-                                    class="flex items-center space-x-4 p-4 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 active:bg-gray-100 transition-colors">
-                                    <input type="radio" name="paymentMethod" value="MTN" required
-                                        class="h-6 w-6 text-primary focus:ring-primary border-gray-300">
-                                    <span class="text-gray-900 font-bold">MTN Mobile Money</span>
-                                </label>
-                                <label
-                                    class="flex items-center space-x-4 p-4 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 active:bg-gray-100 transition-colors">
-                                    <input type="radio" name="paymentMethod" value="Orange"
-                                        class="h-6 w-6 text-primary focus:ring-primary border-gray-300">
-                                    <span class="text-gray-900 font-bold">Orange Money</span>
-                                </label>
-                                <label id="chariowRadio"
-                                    class="hidden flex items-center space-x-4 p-4 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 active:bg-gray-100 transition-colors">
-                                    <input type="radio" name="paymentMethod" value="Chariow"
-                                        class="h-6 w-6 text-primary focus:ring-primary border-gray-300">
-                                    <span class="text-gray-900 font-bold">Paiement International (Chariow)</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label for="transactionId" class="block text-sm font-medium text-gray-700 mb-1">Numéro de
-                                transaction ou Hash USDT</label>
-                            <input type="text" id="transactionId" maxlength="100" required placeholder="Ex: 2356894125 ou Hash..."
-                                class="w-full rounded-lg border-gray-300 border p-2.5 focus:ring-primary focus:border-primary">
-                        </div>
-
-                        <div>
-                            <label for="proofFile" class="block text-sm font-medium text-gray-700 mb-1">Preuve de
-                                paiement (Capture d'écran) <span class="text-danger">*</span></label>
-                            <input type="file" id="proofFile" accept="image/*" required
-                                class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-primary hover:file:bg-blue-100 transition-colors">
+                        <div class="flex items-center gap-4 p-4 border-2 border-sky-500 bg-sky-50 rounded-xl">
+                            <span class="w-6 h-6 rounded-full bg-sky-600 text-white grid place-items-center text-sm">✓</span>
+                            <span class="flex-1"><strong class="block text-gray-900">Paiement en ligne</strong><small class="text-slate-500">Transaction sécurisée · confirmation automatique</small></span>
                         </div>
 
                         <label
@@ -306,13 +162,13 @@
                             <input id="confirmPay" type="checkbox" required
                                 class="h-6 w-6 text-accent focus:ring-accent border-gray-300 rounded cursor-pointer">
                             <span class="ml-4 block text-sm font-bold text-slate-700 select-none">
-                                Je confirme avoir effectué mon paiement.
+                                <span id="confirmPayLabel">Je confirme vouloir continuer vers le paiement sécurisé.</span>
                             </span>
                         </label>
 
                         <button type="submit"
                             class="w-full mt-6 bg-accent text-white font-bold py-4 rounded-xl shadow-lg hover:bg-green-600 transition-all transform hover:scale-[1.02] flex justify-center items-center text-lg">
-                            <span>J’ai effectué mon paiement</span>
+                            <span id="paymentSubmitLabel">Continuer vers le paiement</span>
                             <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M5 13l4 4L19 7"></path>
@@ -422,13 +278,6 @@
 
                 refreshAmountDisplay();
 
-                // 2. Chariow Visibility (Fixed Async)
-                if (visConfig.is_foreign) {
-                    const chariowSection = document.getElementById('chariowMethod');
-                    const chariowRadio = document.getElementById('chariowRadio');
-                    if (chariowSection) chariowSection.classList.remove('hidden');
-                    if (chariowRadio) chariowRadio.classList.remove('hidden');
-                }
             } catch (e) {
                 console.error("Geo-config failed", e);
             }
@@ -457,19 +306,6 @@
                 const orderSummary = document.getElementById('orderSummary');
                 if (orderSummary) orderSummary.classList.remove('hidden');
 
-                // Update USSD Codes (Always in XAF for Cameroon methods)
-                const cleanAmount = amount.replace(/\D/g, '');
-                if (cleanAmount) {
-                    const mtnCode = document.getElementById('mtnCode');
-                    const omCode = document.getElementById('omCode');
-                    if (mtnCode) mtnCode.innerHTML = `*126*14*654250688*<span class="text-primary">${cleanAmount}</span>#`;
-                    if (omCode) omCode.innerHTML = `#150*1*1*659197506*<span class="text-primary">${cleanAmount}</span>#`;
-
-                    const mtnLink = document.getElementById('mtnLink');
-                    const omLink = document.getElementById('omLink');
-                    if (mtnLink) mtnLink.href = `tel:*126*14*654250688*${cleanAmount}%23`;
-                    if (omLink) omLink.href = `tel:%23150*1*1*659197506*${cleanAmount}%23`;
-                }
             }
         }
 
@@ -497,27 +333,6 @@
             if (email) document.getElementById('email').value = email;
             if (urlParams.get('phone')) document.getElementById('phone').value = urlParams.get('phone');
         });
-
-        function redirectToChariow() {
-            const packId = urlParams.get('pack_id');
-            const email = document.getElementById('email').value;
-            const name = document.getElementById('fullName').value;
-
-            if (packId === 'travailleur' || visConfig.intl_data) {
-                const link = packId === 'travailleur'
-                    ? 'https://boutique.hiremeguide.com/packpro'
-                    : visConfig.intl_data[`intl_pack_${packId}_chariow`];
-                if (link) {
-                    const finalUrl = new URL(link);
-                    if (email) finalUrl.searchParams.append('email', email);
-                    if (name) finalUrl.searchParams.append('name', name);
-                    trackEvent('payment_redirect_chariow', { pack: packId });
-                    window.location.href = finalUrl.toString();
-                    return;
-                }
-            }
-            alert("Lien de paiement indisponible pour ce pack.");
-        }
 
         function sendWhatsAppSupport() {
             const msg = document.getElementById('supportMsg').value;
@@ -601,13 +416,7 @@
                 formData.append('name', document.getElementById('fullName').value);
                 formData.append('email', document.getElementById('email').value);
                 formData.append('whatsapp', document.getElementById('phone').value);
-                formData.append('transactionId', document.getElementById('transactionId').value);
-
-                const method = document.querySelector('input[name="paymentMethod"]:checked');
-                if (method) formData.append('paymentMethod', method.value);
-
-                const fileInput = document.getElementById('proofFile');
-                formData.append('proofFile', fileInput.files[0]);
+                formData.append('paymentMethod', 'SASPAY');
 
                 // Pass all params from URL to Backend
                 if (urlParams.get('amount')) formData.append('amount', urlParams.get('amount'));
@@ -646,48 +455,10 @@
 
                 const result = await response.json();
 
-                if (result.success) {
+                if (result.success && result.payment_provider === 'SASPAY' && result.checkout_url) {
                     sessionStorage.setItem('hireme_order_placed', 'true');
-                    // Success UI
-                    const packageName = urlParams.get('package');
-                    const packId = urlParams.get('pack_id');
-                    const isSponsorship = urlParams.get('type') === 'sponsorship';
-
-                    if (packId === 'templates40' || packageName === 'Pack 40 Modèles CV') {
-                        successMessage.querySelector('p').innerHTML = "Nous vérifierons votre transaction. Une fois validée, vos modèles vous seront envoyés instantanément.";
-                    } else if (isSponsorship) {
-                        successMessage.querySelector('h3').innerText = "🎉 Merci Parrain !";
-                        successMessage.querySelector('p').innerHTML = "Votre don a bien été enregistré. Nous l'attribuerons bientôt.";
-                    }
-
-
-                    formContent.classList.add('hidden');
-                    successMessage.classList.remove('hidden');
-                    submitBtn.classList.add('hidden');
-                    successMessage.scrollIntoView({ behavior: 'smooth' });
-
-                    // Redirect logic
-                    const nextParams = new URLSearchParams({
-                        name: document.getElementById('fullName').value,
-                        email: document.getElementById('email').value,
-                        package: packageName || 'Standard',
-                        order_ref: result.order_ref
-                    });
-
-                    setTimeout(() => {
-                        if (isSponsorship) {
-                            window.location.href = 'sponsors.html?status=success_donation';
-                        } else if (packId === 'templates40' || packageName === 'Pack 40 Modèles CV') {
-                            window.location.href = 'merci?type=digital&' + nextParams.toString();
-                        } else if (packageName && packageName.toLowerCase().includes('lettre') && !packageName.toLowerCase().includes('cv')) {
-                            const clientName = document.getElementById('fullName').value || 'un client';
-                            const waText = encodeURIComponent("Bonjour HireMe CV, je suis " + clientName + " et je viens d'effectuer mon paiement pour le service 'Lettre de Motivation'.");
-                            window.location.href = 'https://wa.me/237654250688?text=' + waText;
-                        } else {
-                            window.location.href = 'details-cv?' + nextParams.toString();
-                        }
-                    }, 2500);
-
+                    window.location.assign(result.checkout_url);
+                    return;
                 } else {
                     throw new Error(result.message || "Erreur inconnue.");
                 }
