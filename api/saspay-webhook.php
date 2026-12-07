@@ -1,18 +1,24 @@
 <?php
 header('Content-Type: application/json; charset=UTF-8');
-require_once __DIR__ . '/../includes/environment.php';
-require_once __DIR__ . '/../includes/saspay-payment.php';
 function saspay_reply(int $status, array $body): never { http_response_code($status); echo json_encode($body); exit; }
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
-if (in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) { http_response_code(200); exit; }
+if (in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
+    saspay_reply(200, ['ok' => true]);
+}
 if ($method !== 'POST') saspay_reply(405, ['error' => 'POST required']);
-$raw = file_get_contents('php://input', false, null, 0, 262145);
-if ($raw === false || strlen($raw) > 262144) saspay_reply(413, ['error' => 'Payload too large']);
 $signature = $_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] ?? '';
 $timestamp = $_SERVER['HTTP_X_WEBHOOK_TIMESTAMP'] ?? '';
-// SasPay validates a new endpoint with an unsigned probe. Acknowledge it without
-// parsing or processing its body; every signed event still requires HMAC below.
-if ($signature === '' && $timestamp === '') { http_response_code(200); exit; }
+// Endpoint registration can send an unsigned or partially signed probe.
+// Acknowledge it before loading the application so a cold shared-hosting
+// worker answers immediately. Real deliveries always include both headers
+// and still pass the HMAC verification below.
+if ($signature === '' || $timestamp === '') {
+    saspay_reply(200, ['ok' => true]);
+}
+require_once __DIR__ . '/../includes/environment.php';
+require_once __DIR__ . '/../includes/saspay-payment.php';
+$raw = file_get_contents('php://input', false, null, 0, 262145);
+if ($raw === false || strlen($raw) > 262144) saspay_reply(413, ['error' => 'Payload too large']);
 $secret = (string)(getenv('SASPAY_WEBHOOK_SECRET') ?: '');
 if (!saspay_webhook_signature_valid($raw, $signature, $timestamp, $secret)) saspay_reply(401, ['error' => 'Invalid signature']);
 try { $payload = json_decode($raw, true, 512, JSON_THROW_ON_ERROR); }
