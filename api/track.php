@@ -74,6 +74,7 @@ try {
         echo base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
     }
 } catch (Exception $e) {
+    http_response_code(500);
     if ($isEvent) { http_response_code(500); echo json_encode(['success' => false, 'message' => 'Tracking unavailable']); }
     error_log("Tracking Error: " . $e->getMessage());
 }

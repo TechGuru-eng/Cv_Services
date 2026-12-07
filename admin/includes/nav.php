@@ -13,6 +13,7 @@ $navBaseUrl = isset($navBaseUrl) ? $navBaseUrl : '';
                 class="text-gray-400 text-xs font-normal">Admin</span></h1>
     </div>
     <nav class="mt-6 flex-1 px-2 space-y-2">
+        <a href="/admin/magic-box.php" class="group flex items-center px-4 py-3 text-sm font-medium rounded-xl text-yellow-300 hover:bg-gray-800"><span class="mr-3 text-xl" aria-hidden="true">▣</span> Magic Box</a>
         <a href="<?= $navBaseUrl ?>index"
             class="group flex items-center px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200 <?= $currentPage == 'index.php' ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/50' : 'text-gray-300 hover:bg-gray-800 hover:text-white' ?>">
             <span class="mr-3 text-xl">🏠</span> Dashboard

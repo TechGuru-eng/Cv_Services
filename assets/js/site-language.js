@@ -6,7 +6,7 @@
     // Defense in depth: never initialize on any admin route.
     if (/(?:^|\/)(?:admin(?:\.[^/]*)?|_ops)(?:\/|$)/i.test(location.pathname)) return;
     const base = new URL('../../', loader.src);
-    const catalogUrl = new URL('assets/lang/en.json?v=7', base);
+    const catalogUrl = new URL('assets/lang/en.json?v=9', base);
     const storageKey = 'hireme.public.language';
     const skipped = 'script,style,noscript,code,pre,svg,textarea,[contenteditable],[translate="no"],.notranslate,[data-no-translate]';
     const attributes = ['placeholder', 'title', 'alt', 'aria-label'];
@@ -252,3 +252,4 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
     else start();
 })();
+

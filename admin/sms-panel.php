@@ -10,9 +10,17 @@ require_once 'config/sms_helper.php';
 require_once 'includes/activity_helper.php';
 
 require_once __DIR__ . '/includes/prospect_helper.php';
+require_once __DIR__ . '/includes/sms-followup.php';
+require_once __DIR__ . '/../includes/order-resume.php';
 importAbandonedProspects($pdo);
 $audience = ($_GET['audience'] ?? 'orders') === 'prospects' ? 'prospects' : 'orders';
-$noOrderProspects = prospectsWithoutOrders($pdo);
+$noOrderProspects = $pdo->query("SELECT * FROM prospects WHERE status IN ('pending','lead_audit') ORDER BY updated_at DESC")->fetchAll();
+$paidCustomers = $pdo->query("SELECT whatsapp,email FROM orders WHERE payment_status='verified'")->fetchAll();
+$hasLinkedIn=$pdo->query("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='linkedin_orders'")->fetchColumn();
+if($hasLinkedIn)$paidCustomers=array_merge($paidCustomers,$pdo->query("SELECT phone AS whatsapp,email FROM linkedin_orders WHERE payment_status='CONFIRMED'")->fetchAll());
+$noOrderProspects = array_values(array_filter($noOrderProspects, static function($p) use($paidCustomers){foreach($paidCustomers as $o)if(prospectMatches($p,$o))return false;return true;}));
+$seenPhones=[];
+$noOrderProspects=array_values(array_filter($noOrderProspects,static function($p)use(&$seenPhones){$phone=prospectPhone($p['whatsapp']);if(strlen($phone)<8||isset($seenPhones[$phone]))return false;$seenPhones[$phone]=true;return true;}));
 $_SESSION['sms_csrf'] ??= bin2hex(random_bytes(32));
 $message = $_SESSION['sms_flash'] ?? '';
 unset($_SESSION['sms_flash']);
@@ -41,13 +49,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['trigger_relance'])) {
     $recipient = null;
     $error = 'Destinataire non éligible à cette relance.';
     if (hash_equals($_SESSION['sms_csrf'], (string)($_POST['csrf'] ?? ''))) {
+        $level=filter_var($_POST['followup_level']??0,FILTER_VALIDATE_INT);
+        if($level===false || $level<0 || $level>9){http_response_code(400);exit('Niveau invalide.');}
         if (($_POST['recipient_type'] ?? '') === 'prospect') {
             foreach ($noOrderProspects as $p) {
                 if ((int)$p['id'] === (int)($_POST['prospect_id'] ?? 0)) { $recipient = $p; break; }
             }
             if ($recipient) {
                 $firstName = explode(' ', trim($recipient['name']))[0];
-                $smsText = "Bonjour $firstName! Vous n'avez pas finalisé votre commande de CV. Reprenez votre commande ici: https://moncvpro.hiremeguide.com/?src=sms";
+                $smsText = smsFollowupMessage($level,$recipient['name'],createOrderResumeLink($pdo,(int)$recipient['id']),$recipient['status']==='lead_audit');
             }
         } elseif (($_POST['recipient_type'] ?? '') === 'order') {
             $stmt = $pdo->prepare("SELECT * FROM orders WHERE id = ? AND payment_status IN ('pending', 'pending_draft') LIMIT 1");
@@ -57,15 +67,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['trigger_relance'])) {
                 $firstName = explode(' ', trim($recipient['name']))[0];
                 $amount = number_format($recipient['amount'], 0, ',', ' ');
                 $ref = $recipient['order_ref'] ?? $recipient['id'];
-                $smsText = "Bonjour $firstName! Votre commande de CV de $amount FCFA est en attente. Suivez et validez votre paiement ici: https://moncvpro.hiremeguide.com/track-cv.php?ref=" . urlencode($ref) . "&src=sms";
+                $smsText = smsFollowupMessage($level,$recipient['name'],'https://moncvpro.hiremeguide.com/track-cv.php?ref='.urlencode($ref).'&src=sms');
             }
         }
         // Consume this form token before sending, so refreshing cannot send again.
+        if ($recipient && isset($_POST['ai_draft']) && trim((string)$_POST['ai_draft'])!=='') {
+            $draft=trim((string)$_POST['ai_draft']);
+            if(mb_strlen($draft)>2000){http_response_code(422);exit('Le message est trop long.');}
+            $smsText=$draft;
+        }
         $_SESSION['sms_csrf'] = bin2hex(random_bytes(32));
         if ($recipient && strlen(prospectPhone($recipient['whatsapp'])) >= 8) {
             $res = SMSHelper::sendSMS($recipient['whatsapp'], $smsText);
             if ($res['success']) {
-                log_activity('SMS Relance', 'SMS préparé pour ' . $recipient['name']);
+                log_activity('SMS Relance L'.$level, 'SMS préparé pour ' . $recipient['name']);
                 $_SESSION['sms_flash'] = '<div class="bg-green-100 text-green-700 p-4 rounded-xl mb-6">Relance préparée pour ' . htmlspecialchars($recipient['name']) . '. Approuvez son envoi ci-dessous.</div>';
             } else { $error = $res['error'] ?? 'Échec de la passerelle SMS.'; }
         } elseif ($recipient) { $error = 'Numéro de téléphone manquant ou incomplet.'; }
@@ -236,9 +251,13 @@ include 'includes/header.php';
                                             </div>
                                         </div>
                                         <form method="POST">
+                                            <label class="block text-xs mb-2">Niveau de relance <select name="followup_level" class="border rounded p-1"><?php for($levelOption=0;$levelOption<=9;$levelOption++):?><option value="<?=$levelOption?>">L<?=$levelOption?></option><?php endfor;?></select></label>
                                             <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['sms_csrf']) ?>">
                                             <input type="hidden" name="recipient_type" value="<?= $audience === 'prospects' ? 'prospect' : 'order' ?>">
                                             <input type="hidden" name="<?= $audience === 'prospects' ? 'prospect_id' : 'order_id' ?>" value="<?= (int)$ord['id'] ?>">
+                                            <button type="button" class="ai-followup bg-purple-100 text-purple-700 rounded-lg px-3 py-2 text-xs mb-2">✨ Rédiger avec Gemini</button>
+                                            <p class="ai-status text-xs mb-2" role="status"></p>
+                                            <label class="ai-editor hidden block text-xs mb-2">Brouillon IA · modifiable<textarea name="ai_draft" maxlength="2000" rows="5" class="w-full border rounded-lg p-2 mt-1"></textarea></label>
                                             <button type="submit" name="trigger_relance" <?= strlen(prospectPhone($ord['whatsapp'])) < 8 ? 'disabled title="Numéro manquant ou incomplet"' : '' ?> class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 rounded-xl text-[10px] uppercase tracking-wider transition shadow-sm">
                                                 📲 Préparer une relance SMS
                                             </button>
@@ -331,4 +350,16 @@ include 'includes/header.php';
         </main>
     </div>
 </body>
+<script>
+document.querySelectorAll('.ai-followup').forEach(button=>button.addEventListener('click',async()=>{
+ const form=button.closest('form'),status=form.querySelector('.ai-status'),editor=form.querySelector('.ai-editor');
+ button.disabled=true;status.textContent='Gemini prépare le brouillon…';
+ try{
+  const response=await fetch('api/ai-followup.php',{method:'POST',body:new FormData(form),credentials:'same-origin'});
+  const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||'Génération indisponible.');
+  editor.classList.remove('hidden');editor.querySelector('textarea').value=data.draft;
+  status.textContent='Vérifiez le texte, puis préparez le SMS pour approbation. Aucun message n’a été envoyé.';
+ }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+}));
+</script>
 </html>

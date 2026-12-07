@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/TechGuru-eng/Cv_Services#readme",
   "dependencies": {
-    "tailwindcss": "^3.4.1"
+    "tailwindcss": "^3.4.1",
+    "three": "0.180.0"
   }
 }

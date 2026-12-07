@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Studio CV — Masquer et comparer</title>
+  <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header><a class="brand" href="#"><span class="brand-mark">M</span>Mon CVPro <span class="brand-sub">Studio CV</span></a><span class="privacy-note"><span class="dot"></span>Vos images restent dans votre navigateur</span></header>
+<main>
+  <p><a href="converter.html" style="color:#1266df;font-weight:600">Convertisseur : PDF → Word, images, texte · Images → PDF →</a></p>
+  <p><a href="watermark.html" style="color:#1266df;font-weight:600">Nouveau : filigrane « CV NON PAYÉ » pour PDF multipages →</a></p>
+  <div class="intro"><div><p class="eyebrow">PRÉPAREZ VOS VISUELS</p><h1>Montrez le CV.<br><span>Gardez les détails privés.</span></h1><p>Masquez les coordonnées, puis exportez un visuel prêt à partager.</p></div><div class="intro-note"><strong>1. Importez</strong><span>2. Masquez</span><span>3. Téléchargez</span></div></div>
+  <nav class="mode-tabs" aria-label="Type de création"><button class="active" id="single-mode" aria-pressed="true">Un CV</button><button id="pair-mode" aria-pressed="false">Avant / Après</button></nav>
+  <div class="workspace">
+    <aside>
+      <section class="panel"><h2>Vos documents</h2><p class="muted">JPG, PNG ou WebP · 20 Mo maximum</p><div id="slots"></div><p class="small-note">Les fichiers PDF et Word doivent d’abord être exportés en image.</p></section>
+      <section class="panel"><h2>Outils de masquage</h2><div class="tool-switch"><button id="pen-tool" class="selected" aria-pressed="true">✎ Stylo</button><button id="box-tool" aria-pressed="false">▧ Rectangle</button></div>
+        <label class="field">Couleur du masque <div class="colour-row"><input type="color" id="colour" value="#ffffff" aria-label="Choisir une couleur"><span id="colour-value">#FFFFFF</span><button class="swatch" style="--swatch:#ffffff" data-colour="#ffffff" aria-label="Blanc"></button><button class="swatch" style="--swatch:#152238" data-colour="#152238" aria-label="Bleu nuit"></button><button class="swatch" style="--swatch:#1b75b9" data-colour="#1b75b9" aria-label="Bleu"></button></div></label>
+        <label class="field" for="size">Épaisseur <output id="size-value">24 px</output></label><input type="range" id="size" min="4" max="100" value="24">
+        <div class="history"><button id="undo">↶ Annuler</button><button id="redo">↷ Rétablir</button></div><button id="clear" class="text-button">Effacer les marques de ce CV</button>
+        <p class="small-note">Les marques sont opaques. Couvrez entièrement le nom, les emails, les numéros, les adresses et les photos à protéger.</p>
+      </section>
+    </aside>
+    <section class="editor panel"><div class="editor-top"><div><p class="eyebrow" id="editor-label">VOTRE CV</p><h2 id="filename">Importez une image pour commencer</h2></div><label class="zoom-label">Zoom <select id="zoom"><option value="1">Ajuster</option><option value="1.5">150 %</option><option value="2">200 %</option></select></label></div>
+      <div class="canvas-viewport" id="viewport"><div id="empty"><span class="empty-icon">▤</span><h3>Votre prochaine vitrine commence ici.</h3><p>Importez une image à gauche, puis dessinez sur les informations à cacher.</p><button id="start-upload" class="primary">Importer un CV</button></div><div id="canvas-wrap" hidden><canvas id="editor-canvas" aria-label="CV à masquer au stylo ou avec des rectangles"></canvas></div></div>
+      <div class="editor-bottom"><span id="mark-count">Aucune image importée</span><span>Glissez pour dessiner · Ctrl/Cmd + Z pour annuler</span></div>
+    </section>
+  </div>
+  <section class="export-panel panel"><div><p class="eyebrow">VOTRE VISUEL FINAL</p><h2 id="export-title">Un CV prêt à publier</h2><p class="muted">Aperçu et téléchargement au format PNG, sans les pixels couverts.</p></div>
+    <div class="pair-options" id="pair-options" hidden><label>Marque <input id="brand-text" value="Mon CVPro" maxlength="60"></label><label>Lien à afficher <input id="link-text" value="moncvpro.hiremeguide.com" maxlength="120"></label><label>Disposition <select id="layout"><option value="horizontal">Côte à côte</option><option value="vertical">L’un sous l’autre</option></select></label></div>
+    <div class="export-actions"><button id="download-current">Télécharger ce CV</button><button class="primary" id="preview-button">Aperçu du résultat</button><button class="primary" id="download-button">Télécharger le PNG</button></div>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+  <footer>Un produit Mon CVPro · moncvpro.hiremeguide.com · Aucun compte, aucune base de données. Les images ne sont pas conservées après fermeture ou actualisation de la page.</footer>
+</main>
+<dialog id="preview-dialog"><div class="dialog-top"><h2>Aperçu avant publication</h2><button id="close-preview" aria-label="Fermer l’aperçu">✕</button></div><p>Vérifiez que toutes les informations personnelles sont couvertes, y compris les petits caractères.</p><img id="preview-image" alt="Aperçu du CV masqué ou de la comparaison avant et après"><div class="dialog-actions"><button id="return-edit">Continuer à modifier</button><button id="download-preview" class="primary">Télécharger ce visuel</button></div></dialog>
+<script src="studio.js"></script>
+</body></html>

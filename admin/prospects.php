@@ -111,6 +111,7 @@ foreach($prospects as $p) if (in_array($p['status'], ['pending', 'lead_audit']))
                 </div>
 
                 <form method="GET" class="mb-4 flex items-center gap-3">
+                    <a href="whatsapp-showcase.php" class="bg-green-600 text-white rounded-lg px-3 py-2 font-bold">Relancer avec un exemple de CV</a>
                     <label for="prospect-status" class="text-sm font-bold">Afficher les prospects</label>
                     <select id="prospect-status" name="status" class="border rounded-lg p-2">
                         <?php foreach (['active' => 'À relancer (paniers + audits)', 'converted' => 'Convertis', 'abandoned' => 'Ignorés', 'all' => 'Tous les prospects'] as $value => $label): ?>

@@ -15,6 +15,8 @@ $hide_bots = isset($_GET['hide_bots']) && $_GET['hide_bots'] == '1';
 $bot_clause = $hide_bots ? " AND is_bot = 0 " : "";
 
 try {
+    require_once __DIR__ . '/../../includes/visitor-tracking.php';
+    ensure_site_tracking_schema($pdo);
     // 1. Active Now (Last 20 minutes)
     $activeWindow = date('Y-m-d H:i:s', strtotime('-20 minutes'));
     $activeNowStmt = $pdo->prepare("SELECT COUNT(*) FROM stats_visits WHERE updated_at >= ? $bot_clause");

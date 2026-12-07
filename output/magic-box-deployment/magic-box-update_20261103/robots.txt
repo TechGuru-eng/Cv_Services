@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /magic-box/
+Disallow: /magic-box/api/
+Disallow: /magic-box/success
+Disallow: /admin/
+Disallow: /api/
+Disallow: /uploads/
+Disallow: /includes/
+Disallow: /club/
+
+Sitemap: https://moncvpro.hiremeguide.com/sitemap.xml

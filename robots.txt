@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
+Allow: /magic-box/
+Disallow: /magic-box/api/
+Disallow: /magic-box/success
 Disallow: /admin/
 Disallow: /api/
 Disallow: /uploads/

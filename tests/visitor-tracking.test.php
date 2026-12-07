@@ -5,6 +5,7 @@ require __DIR__ . '/../includes/visitor-tracking.php';
 function visitor_check(bool $condition, string $label): void {
     if (!$condition) throw new RuntimeException($label);
 }
+ensure_site_tracking_schema($pdo);
 $pdo->beginTransaction();
 $_SESSION = [];
 try {

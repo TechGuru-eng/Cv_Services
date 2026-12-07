@@ -1,0 +1,14 @@
+Deploy target: https://moncvpro.hiremeguide.com
+
+Upload these feature files into the existing website root, preserving paths. Do not replace the website or its existing .env, database connector, security gateway, admin login, uploads, or customer data.
+
+Before opening sales:
+1. Back up the live files and existing database.
+2. Run php tools/migrate-magic-box.php using the EXISTING production database.
+3. Add CHARIOW_API_KEY privately to the existing server environment. Set MAGIC_BOX_BASE_URL=https://moncvpro.hiremeguide.com. Do not copy the local CHARIOW_CA_BUNDLE Windows path or any MAGIC_BOX_TEST_* settings.
+4. Configure the production monthly edition using product prd_6ca6tdfh, 5000 XAF, capacity 10, WhatsApp +237654250688 and the confirmed distribution rights. Do not import local test customers or orders.
+5. Restore the Chariow bundle price from 600 to 5000 XAF before opening normal sales. Reconcile provider stock with the real test purchase(s); do not reset stock blindly.
+6. Schedule php tools/verify-magic-box.php each minute.
+7. Check public routes /magic-box/ and /magic-box/success, authenticated /admin/magic-box, API CSRF, and a deliberate real payment return with the user's approval. A browser redirect must never prove payment.
+
+Shared infrastructure must be inspected on the host before deployment. Existing routes must serve directories and extensionless PHP, as the local security gateway does. The archive intentionally omits shared files with unrelated pending changes. Add an admin navigation link only after comparing the live file.

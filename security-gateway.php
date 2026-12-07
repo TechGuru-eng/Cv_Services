@@ -80,7 +80,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && str_ends_with($path, '.php')
     exit;
 }
 if (pathinfo($file, PATHINFO_EXTENSION) !== 'php') {
-    $types = ['html' => 'text/html; charset=UTF-8', 'htm' => 'text/html; charset=UTF-8', 'css' => 'text/css', 'js' => 'application/javascript', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif', 'webp' => 'image/webp', 'svg' => 'image/svg+xml', 'ico' => 'image/x-icon', 'pdf' => 'application/pdf', 'woff' => 'font/woff', 'woff2' => 'font/woff2', 'ttf' => 'font/ttf', 'txt' => 'text/plain', 'xml' => 'application/xml', 'json' => 'application/json', 'doc' => 'application/msword', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    $types = ['html' => 'text/html; charset=UTF-8', 'htm' => 'text/html; charset=UTF-8', 'css' => 'text/css', 'js' => 'application/javascript', 'mjs' => 'application/javascript', 'wasm' => 'application/wasm', 'traineddata' => 'application/octet-stream', 'gz' => 'application/octet-stream', 'bcmap' => 'application/octet-stream', 'pfb' => 'application/octet-stream', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif', 'webp' => 'image/webp', 'svg' => 'image/svg+xml', 'ico' => 'image/x-icon', 'pdf' => 'application/pdf', 'woff' => 'font/woff', 'woff2' => 'font/woff2', 'ttf' => 'font/ttf', 'txt' => 'text/plain', 'xml' => 'application/xml', 'json' => 'application/json', 'doc' => 'application/msword', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'mp4' => 'video/mp4'];
     $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
     if (!isset($types[$ext])) { http_response_code(403); exit; }
     header('Content-Type: ' . $types[$ext]);

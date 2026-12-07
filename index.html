@@ -246,8 +246,8 @@
     <link rel="stylesheet" href="assets/css/public-refinements.css?v=1">
     <div id="topAnnouncementBanner" class="public-announcement">
         <div class="announcement-inner">
-            <div class="announcement-copy"><span class="announcement-label">NOUVEAU</span><span>Un profil LinkedIn à la hauteur de votre parcours.</span></div>
-            <a href="linkedin" class="announcement-link">Découvrir le service<span aria-hidden="true"> →</span></a>
+            <div class="announcement-copy"><span class="announcement-label">NOUVEAU</span><span>HireMe Magic Box : 11 ressources carrière + 30 jours Premium pour 5 000 FCFA.</span></div>
+            <a href="magic-box/" class="announcement-link">Découvrir la Magic Box<span aria-hidden="true"> →</span></a>
         </div>
     </div>
 
@@ -420,6 +420,9 @@
     </nav>
 
     <main class="flex-grow">
+        <a href="offre-fin-annee/" class="block bg-yellow-300 px-4 py-3 text-center font-bold text-black hover:bg-yellow-400">
+            Offre de fin d’année · CV et lettre de motivation à prix libre <span aria-hidden="true">↗</span>
+        </a>
         <!-- Hero Section -->
         <section
             class="relative pt-10 pb-16 px-4 sm:pt-20 sm:pb-24 lg:pb-32 overflow-hidden border-b border-gray-100 bg-gradient-to-b from-blue-50/50 to-white">
@@ -2933,6 +2936,19 @@
         }
     </script>
     <!-- Legacy Exit Popup (DISABLED - Replaced by Spin Wheel) -->
+    <script>
+        if (new URLSearchParams(location.search).get('resume') === '1') {
+            fetch('api/resume-order.php', {credentials:'same-origin',cache:'no-store'})
+                .then(response => response.json()).then(data => {
+                    if (!data.details) return;
+                    for (const field of ['name','phone','email']) {
+                        const input=document.getElementById(field);
+                        if(input){input.value=data.details[field] || ''; input.dispatchEvent(new Event('input',{bubbles:true}));}
+                    }
+                    document.getElementById('orderForm')?.scrollIntoView({behavior:'smooth'});
+                }).catch(() => {});
+        }
+    </script>
     <!-- 
     <div id="exitPopup" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4">
         ... (Content Removed to prevent conflict) ...

@@ -70,17 +70,18 @@ $linkedinBase = preg_replace('~/(?:linkedin(?:/.*)?|suivi-linkedin)/?$~', '/link
     <meta property="og:site_name" content="HireMe">
     <meta property="og:title" content="Optimisation de profil LinkedIn au Cameroun | HireMe">
     <meta property="og:description" content="Optimisez votre profil LinkedIn avec HireMe : titre, résumé, expériences et bannière professionnelle pour valoriser votre parcours auprès des recruteurs.">
-    <meta property="og:image" content="https://moncvpro.hiremeguide.com/assets/images/linkedin/linkedin-flyer-fr.png">
+    <meta property="og:image" content="https://moncvpro.hiremeguide.com/assets/images/linkedin/linkedin-preview-square.png">
+    <meta property="og:image:secure_url" content="https://moncvpro.hiremeguide.com/assets/images/linkedin/linkedin-preview-square.png">
     <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1734">
-    <meta property="og:image:height" content="907">
-    <meta property="og:image:alt" content="HireMe — Un profil LinkedIn à la hauteur de votre talent. Découvrez nos offres sur moncvpro.hiremeguide.com/linkedin/.">
+    <meta property="og:image:width" content="1080">
+    <meta property="og:image:height" content="1080">
+    <meta property="og:image:alt" content="HireMe — Optimisation de profil LinkedIn : soyez repéré, soyez recruté.">
     <meta property="og:url" content="https://moncvpro.hiremeguide.com/linkedin/">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Optimisation de profil LinkedIn au Cameroun | HireMe">
     <meta name="twitter:description" content="Optimisez votre profil LinkedIn avec HireMe : titre, résumé, expériences et bannière professionnelle pour valoriser votre parcours auprès des recruteurs.">
-    <meta name="twitter:image" content="https://moncvpro.hiremeguide.com/assets/images/linkedin/linkedin-flyer-fr.png">
-    <meta name="twitter:image:alt" content="HireMe — Un profil LinkedIn à la hauteur de votre talent. Découvrez nos offres sur moncvpro.hiremeguide.com/linkedin/.">
+    <meta name="twitter:image" content="https://moncvpro.hiremeguide.com/assets/images/linkedin/linkedin-preview-square.png">
+    <meta name="twitter:image:alt" content="HireMe — Optimisation de profil LinkedIn : soyez repéré, soyez recruté.">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Optimisation de profil LinkedIn au Cameroun | HireMe","description":"Optimisez votre profil LinkedIn avec HireMe : titre, résumé, expériences et bannière professionnelle pour valoriser votre parcours auprès des recruteurs.","url":"https://moncvpro.hiremeguide.com/linkedin/","inLanguage":"fr","isPartOf":{"@type":"WebSite","name":"HireMe","url":"https://moncvpro.hiremeguide.com/"}}</script>
 
     <!-- Shared HireMe favicon -->

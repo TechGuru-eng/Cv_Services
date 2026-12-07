@@ -11,6 +11,9 @@ admin/config/secrets.php
 scratch/
 tmp/
 *.zip
+output/magic-box-deployment/magic-box-private.php
+Optimiser CV hôtelier.html
+Optimiser CV hôtelier_files/
 admin/config/translation.php
 
 ebook-landing/dev.db
