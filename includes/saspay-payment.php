@@ -48,6 +48,17 @@ function saspay_details_url(array $order): string
     ], '', '&', PHP_QUERY_RFC3986);
 }
 
+function saspay_format_customer_phone(string $phone): string
+{
+    $phone = trim($phone);
+    $digits = preg_replace('/\D+/', '', $phone) ?? '';
+    if ($digits === '') return '';
+    if (str_starts_with($phone, '+')) return '+' . $digits;
+    if (str_starts_with($digits, '00')) return '+' . substr($digits, 2);
+    if (str_starts_with($digits, '237')) return '+' . $digits;
+    return '+237' . $digits;
+}
+
 function saspay_create_order_checkout(PDO $pdo, array $order, ?SasPayClient $client = null): array
 {
     $client ??= SasPayClient::fromEnvironment();
@@ -60,7 +71,7 @@ function saspay_create_order_checkout(PDO $pdo, array $order, ?SasPayClient $cli
         'country' => 'CM',
         'customer_email' => $order['email'],
         'customer_name' => $order['name'],
-        'customer_phone' => $order['whatsapp'],
+        'customer_phone' => saspay_format_customer_phone((string)$order['whatsapp']),
         'return_url' => $returnUrl,
         'metadata' => ['order_ref' => $order['order_ref'], 'order_type' => 'cv'],
     ];
