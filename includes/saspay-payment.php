@@ -70,10 +70,10 @@ function saspay_create_order_checkout(PDO $pdo, array $order, ?SasPayClient $cli
     foreach (['id', 'checkout_url', 'status'] as $required) {
         if (!isset($session[$required]) || !is_string($session[$required]) || $session[$required] === '') throw new SasPayException('Session SasPay incomplète.');
     }
-    $expectedCheckoutHost = str_starts_with((string)getenv('SASPAY_API_KEY'), 'sk_test_')
-        ? 'sandbox-checkout.saspay.me'
-        : 'pay.saspay.me';
-    if (!filter_var($session['checkout_url'], FILTER_VALIDATE_URL) || strtolower((string)parse_url($session['checkout_url'], PHP_URL_HOST)) !== $expectedCheckoutHost) {
+    // SasPay returns hosted sessions on checkout.saspay.me in sandbox and live.
+    if (!filter_var($session['checkout_url'], FILTER_VALIDATE_URL)
+        || parse_url($session['checkout_url'], PHP_URL_SCHEME) !== 'https'
+        || strtolower((string)parse_url($session['checkout_url'], PHP_URL_HOST)) !== 'checkout.saspay.me') {
         throw new SasPayException('URL de paiement SasPay invalide.');
     }
     $stmt = $pdo->prepare("INSERT INTO saspay_payments (order_type,order_id,order_ref,return_token,checkout_session_id,checkout_url,expected_amount,currency,status,raw_create_response) VALUES ('cv',?,?,?,?,?,?,'XAF','PENDING',?)");
