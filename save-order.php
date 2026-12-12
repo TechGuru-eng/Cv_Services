@@ -146,9 +146,11 @@ try {
 
     // Increment Promo Usage
     if ($promoCodeUsed) {
-        // Atomic: honours status, validity dates and usage_limit in a single statement
-        $stmtPromo = $pdo->prepare("UPDATE promo_codes SET usage_count = usage_count + 1 WHERE code = ? AND status = 'active' AND start_date <= CURDATE() AND end_date >= CURDATE() AND (usage_limit IS NULL OR usage_count < usage_limit)");
-        $stmtPromo->execute([strtoupper(trim($promoCodeUsed))]);
+        // Use the same site calendar date as order_quote() and api/check_promo.php.
+        // The promo row is already locked and validated inside this transaction.
+        $today = date('Y-m-d');
+        $stmtPromo = $pdo->prepare("UPDATE promo_codes SET usage_count = COALESCE(usage_count, 0) + 1 WHERE code = ? AND status = 'active' AND start_date <= ? AND end_date >= ? AND (usage_limit IS NULL OR COALESCE(usage_count, 0) < usage_limit)");
+        $stmtPromo->execute([strtoupper(trim($promoCodeUsed)), $today, $today]);
         if ($stmtPromo->rowCount() === 0) {
             throw new InvalidArgumentException('Ce code promo est épuisé. Actualisez votre commande.');
         }

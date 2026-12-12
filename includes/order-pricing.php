@@ -108,8 +108,11 @@ function order_quote(PDO $pdo, array $input): array
     $discount = 0;
     $code = strtoupper(trim((string)($input['promo_code'] ?? '')));
     if ($code !== '' && !$sponsor && $id !== 'travailleur' && isset($catalog[$id])) {
-        $stmt = $pdo->prepare("SELECT * FROM promo_codes WHERE code = ? AND status = 'active' AND start_date <= CURDATE() AND end_date >= CURDATE() AND (usage_limit IS NULL OR usage_count < usage_limit) FOR UPDATE");
-        $stmt->execute([$code]);
+        // Match api/check_promo.php: promo dates are evaluated using the site's
+        // Africa/Douala calendar date, not the database server's CURDATE().
+        $today = date('Y-m-d');
+        $stmt = $pdo->prepare("SELECT * FROM promo_codes WHERE code = ? AND status = 'active' AND start_date <= ? AND end_date >= ? AND (usage_limit IS NULL OR COALESCE(usage_count, 0) < usage_limit) FOR UPDATE");
+        $stmt->execute([$code, $today, $today]);
         $promo = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$promo) throw new InvalidArgumentException('Code promo invalide, expiré ou épuisé.');
         $products = array_filter(array_map('trim', explode(',', $promo['products'] ?? '')));
