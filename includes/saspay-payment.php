@@ -140,3 +140,49 @@ function saspay_apply_success(PDO $pdo, array $data, string $raw = ''): array
         ->execute([$transactionId, (string)($data['reference'] ?? $data['transaction_reference'] ?? ''), $raw, $payment['id']]);
     return ['payment_id' => (int)$payment['id'], 'order_id' => (int)$payment['order_id'], 'changed' => $changed];
 }
+
+/** Record a failed/cancelled checkout without ever overriding a successful payment. */
+function saspay_apply_failure(PDO $pdo, array $data, string $event, string $raw = ''): array
+{
+    $transactionId = (string)($data['id'] ?? $data['transaction_id'] ?? '');
+    $metadata = is_array($data['metadata'] ?? null) ? $data['metadata'] : [];
+    $orderRef = (string)($metadata['order_ref'] ?? '');
+    $payment = null;
+    $checkoutSessionId = (string)($metadata['checkout_session_id'] ?? '');
+    if ($checkoutSessionId !== '') {
+        $stmt = $pdo->prepare('SELECT * FROM saspay_payments WHERE checkout_session_id=? FOR UPDATE');
+        $stmt->execute([$checkoutSessionId]); $payment = $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+    if (!$payment && $orderRef !== '') {
+        $stmt = $pdo->prepare('SELECT * FROM saspay_payments WHERE order_ref=? ORDER BY id DESC LIMIT 1 FOR UPDATE');
+        $stmt->execute([$orderRef]); $payment = $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+    if (!$payment && $transactionId !== '') {
+        $stmt = $pdo->prepare('SELECT * FROM saspay_payments WHERE transaction_id=? FOR UPDATE');
+        $stmt->execute([$transactionId]); $payment = $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+    if (!$payment) throw new RuntimeException('Aucun paiement local ne correspond à l’échec SasPay.');
+
+    if (in_array($payment['status'], ['SUCCESS','REVIEW'], true)) return ['payment_id'=>(int)$payment['id'],'changed'=>false,'status'=>$payment['status']];
+    $newStatus = $event === 'transaction.cancelled' ? 'CANCELLED' : 'FAILED';
+    $pdo->prepare('UPDATE saspay_payments SET status=?,transaction_id=COALESCE(NULLIF(?,\'\'),transaction_id),raw_webhook=?,updated_at=NOW() WHERE id=? AND status NOT IN (\'SUCCESS\',\'REVIEW\')')
+        ->execute([$newStatus, $transactionId, $raw, $payment['id']]);
+
+    // Keep the order retryable when another checkout session is still open.
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM saspay_payments WHERE order_type='cv' AND order_id=? AND status='PENDING'");
+    $stmt->execute([(int)$payment['order_id']]);
+    $hasPending = (int)$stmt->fetchColumn() > 0;
+    $stmt = $pdo->prepare('SELECT * FROM orders WHERE id=? AND order_ref=? FOR UPDATE');
+    $stmt->execute([(int)$payment['order_id'], $payment['order_ref']]); $order = $stmt->fetch(PDO::FETCH_ASSOC);
+    $changed = false;
+    if ($order && $order['payment_status'] !== 'verified' && !$hasPending) {
+        $stmt = $pdo->prepare("UPDATE orders SET payment_status='failed' WHERE id=? AND payment_status='pending'");
+        $stmt->execute([$order['id']]);
+        $changed = $stmt->rowCount() > 0;
+        $reason = trim((string)($data['failure_reason'] ?? $data['message'] ?? $data['reason'] ?? ''));
+        if ($reason === '') $reason = $newStatus === 'CANCELLED' ? 'Le paiement a été annulé.' : 'SasPay ou l’opérateur a refusé le paiement; la raison détaillée n’a pas été fournie.';
+        $body = "Échec de paiement SasPay\nCommande : {$order['order_ref']}\nClient : {$order['name']} ({$order['email']})\nMontant : " . number_format((float)$order['amount'], 0, ',', ' ') . " FCFA\nStatut : $newStatus\nMotif opérateur : $reason\nCommande admin : " . rtrim(getenv('MONCV_BASE_URL') ?: 'https://moncvpro.hiremeguide.com', '/') . '/admin/order-details.php?id=' . (int)$order['id'];
+        queue_transactional_notification($pdo, 'cv', (int)$order['id'], 'payment_failed', 'email', getenv('ORDER_ADMIN_EMAIL') ?: 'moncvpro@hiremeguide.com', 'Échec de paiement ' . $order['order_ref'] . ' | MonCVPro', $body);
+    }
+    return ['payment_id'=>(int)$payment['id'],'order_id'=>(int)$payment['order_id'],'changed'=>$changed,'status'=>$newStatus];
+}

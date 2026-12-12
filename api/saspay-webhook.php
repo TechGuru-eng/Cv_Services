@@ -27,7 +27,7 @@ $event = (string)($payload['event'] ?? ''); $data = $payload['data'] ?? null;
 if (!is_array($data)) saspay_reply(400, ['error' => 'Invalid data']);
 require_once __DIR__ . '/../admin/config/db.php';
 $transactionId = is_array($data) ? (string)($data['id'] ?? $data['transaction_id'] ?? '') : '';
-if ($event === 'transaction.success' && empty($data['metadata']['order_ref']) && $transactionId !== '') {
+if (in_array($event, ['transaction.success', 'transaction.failed', 'transaction.cancelled'], true) && empty($data['metadata']['order_ref']) && $transactionId !== '') {
     // Transaction webhooks do not guarantee checkout metadata. Resolve the exact
     // local session by asking SasPay which pending checkout owns this transaction.
     try {
@@ -36,7 +36,7 @@ if ($event === 'transaction.success' && empty($data['metadata']['order_ref']) &&
         foreach ($pending as $candidate) {
             $checkout = $client->checkoutStatus($candidate['checkout_session_id']);
             if (hash_equals($transactionId, (string)($checkout['transaction_id'] ?? ''))) {
-                $data['metadata'] = ['order_ref' => $candidate['order_ref']];
+                $data['metadata'] = ['order_ref' => $candidate['order_ref'], 'checkout_session_id' => $candidate['checkout_session_id']];
                 break;
             }
         }
@@ -51,7 +51,8 @@ try {
     $stmt->execute([$deliveryKey, $event, hash('sha256', $raw)]);
     if ($stmt->rowCount() === 0) { $pdo->commit(); saspay_reply(200, ['status' => 'duplicate']); }
     if ($event === 'transaction.success') $result = saspay_apply_success($pdo, $data, $raw);
-    elseif (in_array($event, ['transaction.created', 'transaction.failed', 'transaction.cancelled', 'webhook.test'], true)) $result = ['ignored' => true];
+    elseif (in_array($event, ['transaction.failed', 'transaction.cancelled'], true)) $result = saspay_apply_failure($pdo, $data, $event, $raw);
+    elseif (in_array($event, ['transaction.created', 'webhook.test'], true)) $result = ['ignored' => true];
     else { $pdo->rollBack(); saspay_reply(400, ['error' => 'Unknown event']); }
     $pdo->prepare('UPDATE saspay_webhook_deliveries SET processed_at=NOW() WHERE delivery_key=?')->execute([$deliveryKey]);
     $pdo->commit();
