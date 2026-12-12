@@ -114,7 +114,7 @@ function saspay_mark_cv_order_paid(PDO $pdo, array $payment, array $data): bool
         }
     }
     $pdo->prepare('UPDATE sponsorship_pool SET credits_remaining=credits_total WHERE order_id=? AND credits_remaining=0 AND credits_total>0 AND NOT EXISTS (SELECT 1 FROM sponsorship_requests r WHERE r.allocated_pool_id=sponsorship_pool.id)')->execute([$order['id']]);
-    queue_order_event($pdo, 'cv', $order, 'approved');
+    queue_order_event($pdo, 'cv', $order, 'payment_success');
     return true;
 }
 
@@ -181,8 +181,11 @@ function saspay_apply_failure(PDO $pdo, array $data, string $event, string $raw 
         $changed = $stmt->rowCount() > 0;
         $reason = trim((string)($data['failure_reason'] ?? $data['message'] ?? $data['reason'] ?? ''));
         if ($reason === '') $reason = $newStatus === 'CANCELLED' ? 'Le paiement a été annulé.' : 'SasPay ou l’opérateur a refusé le paiement; la raison détaillée n’a pas été fournie.';
+        $order['payment_failure_reason'] = $reason;
+        queue_order_event($pdo, 'cv', $order, 'payment_failed_customer');
         $body = "Échec de paiement SasPay\nCommande : {$order['order_ref']}\nClient : {$order['name']} ({$order['email']})\nMontant : " . number_format((float)$order['amount'], 0, ',', ' ') . " FCFA\nStatut : $newStatus\nMotif opérateur : $reason\nCommande admin : " . rtrim(getenv('MONCV_BASE_URL') ?: 'https://moncvpro.hiremeguide.com', '/') . '/admin/order-details.php?id=' . (int)$order['id'];
-        queue_transactional_notification($pdo, 'cv', (int)$order['id'], 'payment_failed', 'email', getenv('ORDER_ADMIN_EMAIL') ?: 'moncvpro@hiremeguide.com', 'Échec de paiement ' . $order['order_ref'] . ' | MonCVPro', $body);
+        queue_transactional_notification($pdo, 'cv', (int)$order['id'], 'payment_failed_admin', 'email', getenv('ORDER_ADMIN_EMAIL') ?: 'admin@hiremegroup.com', 'Échec de paiement ' . $order['order_ref'] . ' | MonCVPro', $body);
+        $changed = true;
     }
     return ['payment_id'=>(int)$payment['id'],'order_id'=>(int)$payment['order_id'],'changed'=>$changed,'status'=>$newStatus];
 }

@@ -16,6 +16,16 @@ function order_notification_content(string $type, array $order, string $event): 
     $admin = $base . ($linkedin ? '/admin/linkedin/order_details.php?id=' : '/admin/order-details.php?id=') . (int)$order['id'];
     $tracking = $base . ($linkedin ? '/linkedin/commande.php?' . http_build_query(['ref' => $ref, 'token' => $order['access_token']]) : '/track-cv.php?' . http_build_query(['ref' => $ref]));
     $name = html_entity_decode(trim(($order['first_name'] ?? '') . ' ' . $order['name']), ENT_QUOTES, 'UTF-8');
+    if ($event === 'payment_success') {
+        $body = "Bonjour $name,\n\nNous confirmons la réception de votre paiement pour votre commande MonCVPro. Votre commande est enregistrée et notre équipe va la traiter.\n\nType : $label\nRéférence : $ref\nMontant payé : $amount\n\nSuivre votre commande :\n$tracking\n\nMerci pour votre confiance.\nL'équipe MonCVPro";
+        return ['subject'=>"Paiement confirmé pour votre commande $ref | MonCVPro", 'email'=>$body, 'sms'=>''];
+    }
+    if ($event === 'payment_failed_customer') {
+        $reason = (string)($order['payment_failure_reason'] ?? 'Le prestataire de paiement n’a pas transmis de motif détaillé.');
+        $retry = $base . '/';
+        $body = "Bonjour $name,\n\nLe paiement de votre commande MonCVPro n’a pas abouti et votre commande n’est pas encore payée.\n\nType : $label\nRéférence : $ref\nMontant : $amount\nMotif communiqué : $reason\n\nSi votre opérateur mobile n’a pas débité votre compte, vérifiez votre solde ou votre plafond Mobile Money puis reprenez votre commande sur MonCVPro :\n$retry\n\nSi vous constatez un débit malgré cet échec, contactez-nous en indiquant la référence $ref afin que nous puissions vérifier.\n\nL'équipe MonCVPro";
+        return ['subject'=>"Action requise : paiement non abouti pour $ref | MonCVPro", 'email'=>$body, 'sms'=>''];
+    }
     if ($event === 'completed') {
         $body = "MonCVPro - Nouvelle commande complète\nType : $label\nRéf : $ref\nDate : $date (UTC+1)\nMontant : $amount\nÀ vérifier : $admin";
         return ['subject'=>"Nouvelle commande $label : $ref | MonCVPro", 'sms'=>$body, 'email'=>$body];
@@ -32,7 +42,9 @@ function queue_order_event(PDO $pdo, string $type, array $order, string $event):
     $id = (int)$order['id'];
     if ($event === 'completed') {
         queue_transactional_notification($pdo, $type, $id, $event, 'sms', getenv('ORDER_ADMIN_PHONE') ?: '+237654250688', '', $content['sms']);
-        queue_transactional_notification($pdo, $type, $id, $event, 'email', getenv('ORDER_ADMIN_EMAIL') ?: 'moncvpro@hiremeguide.com', $content['subject'], $content['email']);
+        queue_transactional_notification($pdo, $type, $id, $event, 'email', getenv('ORDER_ADMIN_EMAIL') ?: 'admin@hiremegroup.com', $content['subject'], $content['email']);
+    } elseif (in_array($event, ['payment_success', 'payment_failed_customer'], true)) {
+        queue_transactional_notification($pdo, $type, $id, $event, 'email', $order['email'] ?? '', $content['subject'], $content['email']);
     } else {
         queue_transactional_notification($pdo, $type, $id, $event, 'sms', $order['phone'] ?? $order['whatsapp'] ?? '', '', $content['sms']);
         queue_transactional_notification($pdo, $type, $id, $event, 'email', $order['email'] ?? '', $content['subject'], $content['email']);
