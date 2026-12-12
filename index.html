@@ -2766,6 +2766,7 @@
                 // Default Flow (All users go to paiement.html first)
                 const params = new URLSearchParams({
                     name, email, city, phone,
+                    checkout_intent_id: crypto.randomUUID(),
                     amount: finalTotal,
                     original_amount: originalTotal,
                     discount_amount: discountTotal,

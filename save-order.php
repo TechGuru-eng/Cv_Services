@@ -28,7 +28,7 @@ if (isset($_SESSION['last_order_attempt']) && (time() - $_SESSION['last_order_at
 $_SESSION['last_order_attempt'] = time();
 
 // IP-based limit (the session limit above is bypassable by dropping the cookie)
-if (!rate_limit_ok('save-order', 8, 3600)) {
+if (!rate_limit_ok('save-order', 12, 3600)) {
     http_response_code(429);
     echo json_encode(['success' => false, 'message' => 'Trop de tentatives. Réessayez plus tard.']);
     exit;
@@ -89,17 +89,66 @@ $affiliateCode = $_POST['affiliate_code'] ?? ($_SESSION['affiliate_code'] ?? nul
 
 $isHoliday = ($_POST['pack_id'] ?? '') === 'fin-annee';
 $proofPath = null;
+$checkoutPhase = 'initialize';
 
 try {
+    $checkoutPhase = 'idempotency_schema';
     if ($isHoliday && !preg_match('/^\+?[0-9][0-9 .()-]{7,22}$/D', trim($rawWhatsapp))) {
         throw new InvalidArgumentException('Vérifiez votre numéro WhatsApp.');
     }
+    $intentKey = strtolower(trim((string)($_POST['checkout_intent_id'] ?? '')));
+    if (!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/', $intentKey)) {
+        throw new InvalidArgumentException('Identifiant de paiement invalide. Revenez à la commande et réessayez.');
+    }
+    // Local idempotency protects retries even though SasPay checkout creation does not accept Idempotency-Key.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS saspay_checkout_intents (
+        intent_key CHAR(36) NOT NULL PRIMARY KEY,
+        request_hash CHAR(64) NOT NULL,
+        order_ref VARCHAR(100) NOT NULL,
+        checkout_url VARCHAR(500) NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY intent_order_ref (order_ref)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS saspay_checkout_errors (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        incident_id CHAR(36) NOT NULL,
+        phase VARCHAR(40) NOT NULL,
+        error_class VARCHAR(120) NOT NULL,
+        error_message VARCHAR(1000) NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY checkout_error_created_at (created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $checkoutPhase = 'begin_transaction';
     $pdo->beginTransaction();
+    $checkoutPhase = 'price_validation';
     $quote = order_quote($pdo, $_POST);
     $amount = $quote['amount'];
     $originalAmount = $quote['original'];
     $discountAmount = $quote['discount'];
     $promoCodeUsed = $quote['promo'];
+    $intentShape = [
+        'name' => trim($name), 'email' => strtolower(trim($email)), 'whatsapp' => preg_replace('/\s+/', '', trim($rawWhatsapp)),
+        'city' => trim($city), 'package' => $quote['name'], 'amount' => $quote['amount'],
+        'original' => $quote['original'], 'discount' => $quote['discount'], 'promo' => $quote['promo'],
+        'pack_id' => (string)($_POST['pack_id'] ?? ''), 'experience_years' => (string)($_POST['experience_years'] ?? ''),
+        'delivery_time' => (string)($_POST['delivery_time'] ?? '0'), 'upsell_letter' => (string)($_POST['upsell_letter'] ?? '0'),
+        'ebooks' => array_map(fn($key) => (string)($_POST[$key] ?? '0'), ['upsellEbook1','upsellEbook2','upsellEbook3','upsellEbook4','upsellEbook5','upsellEbook6','upsellEbook7']),
+    ];
+    $requestHash = hash('sha256', json_encode($intentShape, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    $stmtIntent = $pdo->prepare('INSERT IGNORE INTO saspay_checkout_intents (intent_key,request_hash,order_ref,checkout_url) VALUES (?,? ,\'\',\'\')');
+    $stmtIntent->execute([$intentKey, $requestHash]);
+    $checkoutPhase = 'intent_lock';
+    $stmtIntent = $pdo->prepare('SELECT request_hash,order_ref,checkout_url FROM saspay_checkout_intents WHERE intent_key=? FOR UPDATE');
+    $stmtIntent->execute([$intentKey]);
+    $existingIntent = $stmtIntent->fetch(PDO::FETCH_ASSOC);
+    if (!$existingIntent || !hash_equals($existingIntent['request_hash'], $requestHash)) {
+        throw new InvalidArgumentException('Cette demande de paiement ne correspond plus aux informations de commande. Actualisez la page de commande.');
+    }
+    if ($existingIntent['order_ref'] !== '' && $existingIntent['checkout_url'] !== '') {
+        $pdo->commit();
+        echo json_encode(['success' => true, 'order_ref' => $existingIntent['order_ref'], 'payment_provider' => 'SASPAY', 'checkout_url' => $existingIntent['checkout_url'], 'reused' => true]);
+        exit;
+    }
     // Reject re-use of the same payment transaction reference
     $stmtDup = $pdo->prepare("SELECT id FROM orders WHERE transaction_number = ? AND payment_status <> 'failed' LIMIT 1");
     $stmtDup->execute([$transactionNumber]);
@@ -140,12 +189,14 @@ try {
     }
 
     // Insert into DB
+    $checkoutPhase = 'order_insert';
     $stmt = $pdo->prepare("INSERT INTO orders (order_ref, name, email, whatsapp, country, city, package_name, payment_method, transaction_number, payment_proof, created_at, payment_status, amount, original_amount, discount_amount, promo_code_used, affiliate_code, has_recruiter_list) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), 'pending', ?, ?, ?, ?, ?, ?)");
     $stmt->execute([$orderRef, $name, $email, $whatsapp, $country, $city, $packageName, $paymentMethod, $transactionNumber, $proofPath, $amount, $originalAmount, $discountAmount, $promoCodeUsed, $affiliateCode, $hasRecruiterList]);
     $orderId = $pdo->lastInsertId();
 
     // Increment Promo Usage
     if ($promoCodeUsed) {
+        $checkoutPhase = 'promo_increment';
         // Use the same site calendar date as order_quote() and api/check_promo.php.
         // The promo row is already locked and validated inside this transaction.
         $today = date('Y-m-d');
@@ -180,6 +231,7 @@ try {
     $isSponsorship = isset($_POST['is_sponsorship']) && $_POST['is_sponsorship'] == '1';
 
     if ($isSponsorship && $amount > 0) {
+        $checkoutPhase = 'sponsorship_insert';
         // Calculate credits if not explicitly sent?
         // If 'Student' (5000), credits = amount / 5000.
         // If 'Pro' (10000), credits = amount / 10000.
@@ -215,6 +267,7 @@ try {
 
     $saspayCheckout = null;
     if ($isSasPay) {
+        $checkoutPhase = 'provider_checkout_create';
         $saspayCheckout = saspay_create_order_checkout($pdo, [
             'id' => (int)$orderId,
             'order_ref' => $orderRef,
@@ -224,6 +277,9 @@ try {
             'package_name' => $packageName,
             'amount' => $amount,
         ]);
+        $checkoutPhase = 'intent_checkout_save';
+        $stmtIntent = $pdo->prepare('UPDATE saspay_checkout_intents SET order_ref=?,checkout_url=? WHERE intent_key=?');
+        $stmtIntent->execute([$orderRef, $saspayCheckout['checkout_url'], $intentKey]);
     }
 
     $pdo->commit();
@@ -244,7 +300,16 @@ try {
 } catch (\Throwable $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     if ($proofPath) @unlink(__DIR__ . '/' . $proofPath);
-    error_log($e->getMessage());
+    $incidentId = sprintf('%08x-%04x-4%03x-%04x-%012x', random_int(0, 0xffffffff), random_int(0, 0xffff), random_int(0, 0x0fff), random_int(0x8000, 0xbfff), random_int(0, 0xffffffffffff));
+    $diagnostic = preg_replace('/sk_(?:test|live)_[A-Za-z0-9_-]+/', '[REDACTED]', $e->getMessage());
+    $diagnostic = substr(preg_replace('/[\r\n\x00-\x1f]+/', ' ', (string)$diagnostic), 0, 1000);
+    error_log('SasPay checkout ' . $incidentId . ' failed at ' . $checkoutPhase . ': ' . $diagnostic);
+    try {
+        $stmtError = $pdo->prepare('INSERT INTO saspay_checkout_errors (incident_id,phase,error_class,error_message) VALUES (?,?,?,?)');
+        $stmtError->execute([$incidentId, $checkoutPhase, get_class($e), $diagnostic]);
+    } catch (\Throwable $logError) {
+        error_log('SasPay checkout diagnostic persistence failed: ' . get_class($logError));
+    }
     echo json_encode(['success' => false, 'message' => "Erreur serveur."]);
 }
 ?>

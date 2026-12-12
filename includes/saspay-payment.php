@@ -21,6 +21,15 @@ function saspay_public_base_url(): string
 
 function saspay_decimal_amount(mixed $value): string
 {
+    // Price calculations can produce an integral float (for example 1050.0)
+    // even though the value is valid XAF. Normalize that representation before
+    // validating the provider's decimal string format.
+    if (is_float($value)) {
+        if (!is_finite($value) || $value < 0 || $value > 10000000 || abs($value - round($value, 2)) > 0.000001) {
+            throw new RuntimeException('Montant SasPay invalide.');
+        }
+        $value = number_format($value, 2, '.', '');
+    }
     if (!is_string($value) && !is_int($value)) throw new RuntimeException('Montant SasPay invalide.');
     $value = trim((string)$value);
     if (!preg_match('/^(?:0|[1-9]\d*)(?:\.(\d{1,2}))?$/', $value, $matches)) {

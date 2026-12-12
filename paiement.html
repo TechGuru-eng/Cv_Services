@@ -310,6 +310,15 @@
         }
 
         // Retrieve URL params if any (from index.html redirection)
+        const checkoutIntentId = urlParams.get('checkout_intent_id') || (() => {
+            const storageKey = 'hireme_checkout_intent_' + location.search;
+            let intent = sessionStorage.getItem(storageKey);
+            if (!intent) {
+                intent = crypto.randomUUID();
+                sessionStorage.setItem(storageKey, intent);
+            }
+            return intent;
+        })();
         window.addEventListener('load', () => {
             loadVisitorConfig();
 
@@ -417,6 +426,7 @@
                 formData.append('email', document.getElementById('email').value);
                 formData.append('whatsapp', document.getElementById('phone').value);
                 formData.append('paymentMethod', 'SASPAY');
+                formData.append('checkout_intent_id', checkoutIntentId);
 
                 // Pass all params from URL to Backend
                 if (urlParams.get('amount')) formData.append('amount', urlParams.get('amount'));
