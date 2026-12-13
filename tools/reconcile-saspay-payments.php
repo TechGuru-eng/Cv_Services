@@ -15,7 +15,13 @@ require_once __DIR__ . '/../includes/saspay-payment.php';
 require_once __DIR__ . '/../admin/config/db.php';
 
 $client = SasPayClient::fromEnvironment();
-$payments = $pdo->query("SELECT * FROM saspay_payments WHERE order_type='cv' AND status='PENDING' AND created_at <= DATE_SUB(NOW(), INTERVAL 10 MINUTE) ORDER BY created_at ASC LIMIT 50")
+$lock = (int)$pdo->query("SELECT GET_LOCK('moncv_saspay_reconcile', 0)")->fetchColumn();
+if ($lock !== 1) {
+    echo json_encode(['skipped' => 'another reconciliation is already running'], JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    exit;
+}
+
+$payments = $pdo->query("SELECT * FROM saspay_payments WHERE order_type='cv' AND status='PENDING' AND created_at <= DATE_SUB(NOW(), INTERVAL 10 MINUTE) ORDER BY created_at ASC LIMIT 8")
     ->fetchAll(PDO::FETCH_ASSOC);
 $counts = ['checked' => 0, 'paid' => 0, 'failed' => 0, 'cancelled' => 0, 'still_pending' => 0, 'errors' => 0];
 
@@ -63,6 +69,7 @@ function reconcileFailed(PDO $pdo, array $payment, string $event, array $provide
     }
 }
 
+try {
 foreach ($payments as $payment) {
     $counts['checked']++;
     try {
@@ -124,3 +131,6 @@ foreach ($payments as $payment) {
 }
 
 echo json_encode($counts, JSON_UNESCAPED_SLASHES) . PHP_EOL;
+} finally {
+    $pdo->query("SELECT RELEASE_LOCK('moncv_saspay_reconcile')");
+}
