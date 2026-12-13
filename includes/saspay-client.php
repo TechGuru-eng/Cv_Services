@@ -45,6 +45,12 @@ final class SasPayClient
         return $this->request('GET', '/checkout-sessions/' . rawurlencode($sessionId) . '/status/');
     }
 
+    public function cancelCheckout(string $sessionId): array
+    {
+        $this->assertUuid($sessionId);
+        return $this->request('POST', '/checkout-sessions/' . rawurlencode($sessionId) . '/cancel/', []);
+    }
+
     public function verifyPayment(string $paymentId): array
     {
         $this->assertUuid($paymentId);
