@@ -4,7 +4,7 @@
  * php /absolute/path/to/public_html/tools/reconcile-saspay-payments.php
  *
  * The job is CLI-only. It checks provider state before changing local payment
- * state, verifies successful transactions, and only cancels a session after 24h.
+ * state, verifies successful transactions, and only cancels a session after 1h.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -89,7 +89,7 @@ foreach ($payments as $payment) {
             reconcileFailed($pdo, $payment, 'transaction.cancelled', $state, $counts);
             continue;
         }
-        if ($sessionStatus === 'PENDING' && strtotime((string)$payment['created_at']) <= time() - 86400) {
+        if ($sessionStatus === 'PENDING' && strtotime((string)$payment['created_at']) <= time() - 3600) {
             try {
                 $cancelled = $client->cancelCheckout((string)$payment['checkout_session_id']);
                 if (strtoupper((string)($cancelled['status'] ?? '')) === 'CANCELLED') {
